@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>連線推理三挑戰｜互動認知訓練</title>
+<style>
+:root{
+  --bg:#e9eee0; --bg2:#eef2e6; --paper:#FBF6EC; --panel:#fff;
+  --ink:#3a3a32; --ink-soft:#7a715c; --ink-faint:#9a9078;
+  --line:#ddd3bd; --line-soft:#ece3cf;
+  --terra:#c8714f; --terra-dk:#b15f3f; --teal:#2f8f8f; --teal-dk:#277979;
+  --green:#6a9a4e; --gold:#d6a93b;
+  --pipe:#5a8f8f; --pipe-on:#c8714f;
+  --shadow-sm:0 1px 3px rgba(60,50,30,.10);
+  --shadow:0 6px 20px rgba(60,50,30,.13);
+  --shadow-lg:0 14px 40px rgba(60,50,30,.16);
+  --r-sm:10px; --r:14px; --r-lg:20px;
+  --tap:44px;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  color:var(--ink);line-height:1.6;
+  background:
+    radial-gradient(120% 80% at 50% -10%, #f1f4ea 0%, var(--bg) 55%, #e2e8d6 100%) fixed;
+  padding:max(16px,var(--safe-t)) 16px calc(28px + var(--safe-b));
+  min-height:100vh;
+}
+.wrap{max-width:560px;margin:0 auto;}
+.wrap.wide{max-width:980px;}
+
+/* ---------- 標題 ---------- */
+.brand{text-align:center;padding:8px 0 14px;}
+.brand .logo{font-size:30px;line-height:1;}
+.brand h1{font-size:23px;letter-spacing:.5px;color:var(--terra);font-weight:800;margin-top:6px;}
+.brand p{font-size:13.5px;color:var(--ink-soft);margin-top:2px;}
+
+/* ---------- 卡片 ---------- */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:var(--shadow);padding:18px;}
+@media(min-width:640px){.card{padding:24px;}}
+
+/* ---------- 控制列 (返回｜標題｜設定) ---------- */
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--line-soft);}
+.bar .ttl{font-size:18px;font-weight:800;color:var(--ink);flex:1;text-align:center;}
+.bar .ttl .ic{margin-right:4px;}
+.bar .ctrls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.back{display:inline-flex;align-items:center;gap:4px;min-height:var(--tap);
+  padding:0 6px;font-size:14.5px;color:var(--teal);font-weight:700;cursor:pointer;
+  background:none;border:none;border-radius:var(--r-sm);}
+.back:hover{color:var(--teal-dk);}
+@media(max-width:560px){
+  .bar{position:relative;}
+  .bar .ttl{order:-1;flex-basis:100%;text-align:center;font-size:19px;}
+  .back{position:absolute;top:-2px;left:0;min-height:auto;}
+  .bar .ctrls{flex-basis:100%;justify-content:center;}
+}
+
+/* ---------- 控制元件 ---------- */
+.field{display:inline-flex;align-items:center;gap:6px;}
+label{font-size:13.5px;font-weight:600;color:var(--ink-soft);}
+select{font-size:15px;font-family:inherit;color:var(--ink);background:#fff;
+  border:1.5px solid var(--line);border-radius:var(--r-sm);
+  min-height:var(--tap);padding:0 32px 0 12px;cursor:pointer;
+  appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%237a715c' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;}
+select:focus-visible,button:focus-visible,.modecard:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:var(--tap);padding:0 18px;font-size:15px;font-weight:700;font-family:inherit;
+  color:#fff;border:none;border-radius:var(--r-sm);cursor:pointer;
+  box-shadow:var(--shadow-sm);transition:transform .08s,filter .15s,box-shadow .15s;}
+.btn:hover{filter:brightness(1.05);box-shadow:var(--shadow);}
+.btn:active{transform:translateY(1px) scale(.99);}
+.btn:disabled{opacity:.45;cursor:default;box-shadow:none;}
+.btn-teal{background:var(--teal);} .btn-terra{background:var(--terra);}
+.btn-green{background:var(--green);} .btn-gold{background:var(--gold);}
+.btn-ghost{background:#fff;color:var(--teal);border:1.5px solid var(--line);box-shadow:none;}
+.btn-ghost:hover{border-color:var(--teal);color:var(--teal-dk);background:#fff;}
+
+/* ---------- 選遊戲卡 ---------- */
+.modegrid{display:grid;grid-template-columns:1fr;gap:14px;}
+@media(min-width:680px){.modegrid{grid-template-columns:repeat(3,1fr);}}
+.modecard{position:relative;background:var(--panel);border:1.5px solid var(--line);
+  border-radius:var(--r);padding:22px 18px;cursor:pointer;text-align:center;
+  box-shadow:var(--shadow-sm);transition:transform .14s,box-shadow .14s,border-color .14s;}
+.modecard:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--teal);}
+.modecard .ic{font-size:40px;line-height:1;}
+.modecard h3{font-size:18px;color:var(--terra);margin:10px 0 6px;font-weight:800;}
+.modecard p{font-size:13px;color:var(--ink-soft);line-height:1.55;}
+.modecard .tag{display:inline-block;margin-top:10px;font-size:11.5px;font-weight:700;
+  color:var(--teal-dk);background:#e3efef;border-radius:999px;padding:3px 10px;}
+.pick-foot{margin-top:16px;font-size:13px;color:var(--ink-soft);text-align:center;
+  background:#f3ecd8;border-radius:var(--r-sm);padding:12px 14px;}
+
+/* ---------- 統計膠囊 ---------- */
+.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:4px 0 12px;}
+.stat{background:#f3ecd8;border-radius:999px;padding:6px 14px;font-size:13.5px;color:var(--ink-soft);
+  display:inline-flex;align-items:center;gap:6px;}
+.stat b{font-size:17px;color:var(--terra);font-weight:800;}
+.stat.ok b{color:var(--green);}
+
+/* ---------- 狀態列 ---------- */
+.status{text-align:center;font-size:15.5px;font-weight:700;color:var(--ink-soft);
+  min-height:24px;margin:8px 0 4px;transition:color .2s;}
+.status.win{color:var(--green);}
+
+/* ---------- 遊戲區 (桌機分欄) ---------- */
+.play{display:flex;flex-direction:column;align-items:center;}
+.boardwrap{display:flex;justify-content:center;margin:6px 0 14px;}
+.sidebar{width:100%;}
+@media(min-width:820px){
+  .play.split{flex-direction:row;align-items:flex-start;gap:32px;justify-content:center;}
+  .play.split .boardwrap{margin:0;}
+  .play.split .sidebar{width:240px;flex:0 0 240px;padding-top:4px;}
+  .play.split .sidebar .stats{justify-content:flex-start;}
+  .play.split .sidebar .status{text-align:left;}
+  .play.split .sidebar .actions .btn{width:100%;}
+}
+
+/* 管線盤 */
+#board-rot{display:grid;gap:0;touch-action:manipulation;border-radius:var(--r);overflow:hidden;
+  box-shadow:var(--shadow-sm);}
+.cell{position:relative;background:#fff;border:1px solid var(--line-soft);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:background .12s;}
+.cell.fixed{background:#f3ecd8;cursor:not-allowed;}
+.cell svg{width:100%;height:100%;display:block;}
+.cell.lit{background:#fdf3ea;}
+.cell.endmark{box-shadow:inset 0 0 0 3px var(--green);}
+
+/* Canvas 遊戲共用 */
+#flowCv,#bkCv{touch-action:none;background:#fff;border-radius:var(--r);
+  border:1px solid var(--line-soft);box-shadow:var(--shadow-sm);max-width:100%;display:block;}
+
+/* 圖例 */
+.legend{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:center;
+  font-size:12.5px;color:var(--ink-soft);margin-top:6px;}
+.legend span{display:inline-flex;align-items:center;gap:5px;}
+.legend i{display:inline-block;width:20px;height:8px;border-radius:4px;}
+
+/* 動作鈕列 */
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px;}
+@media(min-width:820px){
+  .play.split .sidebar .legend{flex-direction:column;align-items:flex-start;gap:8px;}
+  .play.split .sidebar .actions{flex-direction:column;margin-top:14px;}
+}
+
+/* Blockudoku 托盤 */
+.tray{display:flex;gap:14px;justify-content:center;align-items:center;
+  margin:6px 0 4px;min-height:84px;flex-wrap:wrap;}
+.trayslot{background:#fff;border:1.5px dashed var(--line);border-radius:var(--r-sm);
+  padding:8px;min-width:56px;min-height:56px;display:flex;align-items:center;justify-content:center;
+  transition:opacity .2s,border-color .2s;}
+.trayslot.used{opacity:.3;}
+.trayCv{touch-action:none;cursor:grab;}
+.trayCv:active{cursor:grabbing;}
+.gameover{text-align:center;background:#fdeecf;border:1.5px solid var(--gold);border-radius:var(--r);
+  padding:16px;margin:12px 0;font-weight:700;color:#8a5a20;font-size:15px;}
+
+/* 玩法說明 (可收合) */
+.howto{margin-top:14px;}
+.howto summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--teal);
+  list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;}
+.howto summary::-webkit-details-marker{display:none;}
+.howto summary::before{content:"▸";transition:transform .2s;}
+.howto[open] summary::before{transform:rotate(90deg);}
+.howto .body{font-size:13px;color:var(--ink-soft);line-height:1.7;margin-top:8px;
+  background:#f3ecd8;border-radius:var(--r-sm);padding:12px 14px;}
+
+.attrib{text-align:center;font-size:12px;color:var(--ink-faint);margin-top:20px;letter-spacing:.3px;}
+.hide{display:none!important;}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+<!-- ===== 選遊戲 ===== -->
+<div id="screen-pick">
+  <div class="brand">
+    <div class="logo">🧩</div>
+    <h1>連線推理三挑戰</h1>
+    <p>三款空間推理小遊戲，個別操作的認知訓練</p>
+  </div>
+  <div class="card">
+    <div class="modegrid">
+      <div class="modecard" tabindex="0" role="button" onclick="enterGame('rot')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();enterGame('rot')}">
+        <div class="ic">🔧</div>
+        <h3>管線連通</h3>
+        <p>旋轉每段水管，讓水流貫穿全場。</p>
+        <span class="tag">空間旋轉</span>
+      </div>
+      <div class="modecard" tabindex="0" role="button" onclick="enterGame('flow')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();enterGame('flow')}">
+        <div class="ic">🌈</div>
+        <h3>彩色連連看</h3>
+        <p>拖曳把每對同色圓點連起來，線路不交叉。</p>
+        <span class="tag">路徑規劃</span>
+      </div>
+      <div class="modecard" tabindex="0" role="button" onclick="enterGame('bk')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();enterGame('bk')}">
+        <div class="ic">🧱</div>
+        <h3>方塊數獨</h3>
+        <p>把方塊拖進 9×9 盤面，填滿行、列或宮格消除。</p>
+        <span class="tag">前瞻計畫</span>
+      </div>
+    </div>
+    <div class="pick-foot">每款都是一人一機的個別操作；過關後可換題、進階難度。</div>
+  </div>
+  <div class="attrib">設計者：愛迪樂　鍾孟修　職能治療師</div>
+</div>
+
+<!-- ===== 管線連通 ===== -->
+<div class="card hide" id="screen-rot">
+  <div class="bar">
+    <button class="back" onclick="goPick()">← 換遊戲</button>
+    <div class="ttl"><span class="ic">🔧</span>管線連通</div>
+    <div class="ctrls">
+      <span class="field"><label for="rDiff">難度</label>
+        <select id="rDiff" onchange="rotNew()">
+          <option value="easy">入門</option>
+          <option value="medium" selected>進階</option>
+          <option value="hard">挑戰</option>
+        </select></span>
+      <span class="field"><label for="rSize">盤面</label>
+        <select id="rSize" onchange="rotNew()">
+          <option value="4,4">4×4</option>
+          <option value="5,5" selected>5×5</option>
+          <option value="6,6">6×6</option>
+          <option value="7,6">7×6</option>
+        </select></span>
+      <button class="btn btn-teal" onclick="rotNew()">🎲 新題</button>
+    </div>
+  </div>
+  <div class="play split">
+    <div class="boardwrap"><div id="board-rot"></div></div>
+    <div class="sidebar">
+      <div class="stats">
+        <span class="stat">步數 <b id="rMoves">0</b></span>
+        <span class="stat">最少 <b id="rPar">–</b></span>
+        <span class="stat ok">連通 <b id="rLit">0</b>/<b id="rTot">0</b></span>
+      </div>
+      <div class="status" id="rStatus">點任一水管旋轉，讓所有管口接通。</div>
+      <div class="legend">
+        <span><i style="background:var(--pipe)"></i>未通水</span>
+        <span><i style="background:var(--pipe-on)"></i>已通水</span>
+        <span>🔒 已固定</span>
+        <span><i style="background:var(--green)"></i>水源／終點</span>
+      </div>
+      <div class="actions">
+        <button class="btn btn-ghost" onclick="rotHint()">💡 提示一格</button>
+        <button class="btn btn-ghost" onclick="rotSolve()">看解答</button>
+        <button class="btn btn-green" onclick="rotNew()">↻ 再一題</button>
+      </div>
+    </div>
+  </div>
+  <div class="attrib">設計者：愛迪樂　鍾孟修　職能治療師</div>
+</div>
+
+<!-- ===== 彩色連連看 ===== -->
+<div class="card hide" id="screen-flow">
+  <div class="bar">
+    <button class="back" onclick="goPick()">← 換遊戲</button>
+    <div class="ttl"><span class="ic">🌈</span>彩色連連看</div>
+    <div class="ctrls">
+      <span class="field"><label for="fRule">規則</label>
+        <select id="fRule" onchange="flowNew()">
+          <option value="loose">免填滿</option>
+          <option value="fill" selected>需填滿</option>
+        </select></span>
+      <span class="field"><label for="fSize">盤面</label>
+        <select id="fSize" onchange="flowNew()">
+          <option value="5,5,4">5×5・4色</option>
+          <option value="6,6,5" selected>6×6・5色</option>
+          <option value="7,7,6">7×7・6色</option>
+          <option value="8,8,7">8×8・7色</option>
+        </select></span>
+      <button class="btn btn-teal" onclick="flowNew()">🎲 新題</button>
+    </div>
+  </div>
+  <div class="play split">
+    <div class="boardwrap"><canvas id="flowCv"></canvas></div>
+    <div class="sidebar">
+      <div class="stats">
+        <span class="stat ok">已連 <b id="fPairs">0</b>/<b id="fTot">0</b></span>
+        <span class="stat hide" id="fFillStat">填滿 <b id="fFill">0</b>%</span>
+      </div>
+      <div class="status" id="fStatus">從圓點拖到同色的另一個圓點。</div>
+      <div class="legend">
+        <span>從圓點拖出線，連到同色圓點</span>
+        <span>拖過別色線會把它截斷</span>
+      </div>
+      <div class="actions">
+        <button class="btn btn-ghost" onclick="flowUndo()">↩︎ 清除一色</button>
+        <button class="btn btn-ghost" onclick="flowClear()">🧹 全部清除</button>
+        <button class="btn btn-ghost" onclick="flowSolveShow()">看解答</button>
+        <button class="btn btn-green" onclick="flowNew()">↻ 再一題</button>
+      </div>
+    </div>
+  </div>
+  <details class="howto"><summary>玩法說明</summary>
+    <div class="body">每種顏色有一對圓點，按住其中一點拖到同色的另一點，畫出不交叉的連線。<b>需填滿</b>規則要鋪滿整個盤面才過關；<b>免填滿</b>只要每對都連上即可。拖過別色線會把那條線截斷。</div>
+  </details>
+  <div class="attrib">設計者：愛迪樂　鍾孟修　職能治療師</div>
+</div>
+
+<!-- ===== 方塊數獨 ===== -->
+<div class="card hide" id="screen-bk">
+  <div class="bar">
+    <button class="back" onclick="goPick()">← 換遊戲</button>
+    <div class="ttl"><span class="ic">🧱</span>方塊數獨</div>
+    <div class="ctrls">
+      <span class="stat">分數 <b id="bkScore">0</b></span>
+      <span class="stat ok">最高 <b id="bkBest">0</b></span>
+      <button class="btn btn-teal" onclick="bkNew()">↻ 重新開始</button>
+    </div>
+  </div>
+  <div class="play">
+    <div class="status" id="bkStatus">把下方的方塊拖到盤面上。</div>
+    <div class="boardwrap"><canvas id="bkCv"></canvas></div>
+    <div class="gameover hide" id="bkOver"></div>
+    <div class="tray" id="bkTray"></div>
+  </div>
+  <details class="howto"><summary>玩法說明</summary>
+    <div class="body">每回合有三個方塊，把它們拖到盤面空格。當某一<b>整列、整行</b>或一個 <b>3×3 宮格</b>被填滿時就會消除得分。三個都用完會自動補新；所有方塊都無處可放時遊戲結束。<br><b>策略：</b>多留完整的空行或空宮，一次消除多組分數更高。</div>
+  </details>
+  <div class="attrib">設計者：愛迪樂　鍾孟修　職能治療師</div>
+</div>
+
+</div>
+<script>
+// ============ 管線連通 引擎 ============
+const N=1,E=2,S=4,W=8,DIRS=[N,E,S,W];
+const OPP={[N]:S,[E]:W,[S]:N,[W]:E};
+const DXY={[N]:[0,-1],[E]:[1,0],[S]:[0,1],[W]:[-1,0]};
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function rot(m){let r=0;if(m&N)r|=E;if(m&E)r|=S;if(m&S)r|=W;if(m&W)r|=N;return r;}
+function rotations(m){const s=new Set();let x=m;for(let i=0;i<4;i++){s.add(x);x=rot(x);}return[...s];}
+function popcount(m){let c=0;for(let i=0;i<4;i++)if(m&(1<<i))c++;return c;}
+function genRot(cols,rows,seed,diff){
+  const rnd=mulberry32(seed>>>0),idx=(x,y)=>y*cols+x,total=cols*rows;
+  const target=new Array(total).fill(0),vis=new Array(total).fill(false);
+  const sx=Math.floor(rnd()*cols),sy=Math.floor(rnd()*rows);
+  const st=[[sx,sy]];vis[idx(sx,sy)]=true;
+  while(st.length){const[x,y]=st[st.length-1];const nb=[];
+    for(const d of DIRS){const[dx,dy]=DXY[d],nx=x+dx,ny=y+dy;if(nx>=0&&nx<cols&&ny>=0&&ny<rows&&!vis[idx(nx,ny)])nb.push([d,nx,ny]);}
+    if(!nb.length){st.pop();continue;}
+    const[d,nx,ny]=nb[Math.floor(rnd()*nb.length)];
+    target[idx(x,y)]|=d;target[idx(nx,ny)]|=OPP[d];vis[idx(nx,ny)]=true;st.push([nx,ny]);}
+  const puzzle=new Array(total),fixed=new Array(total).fill(false);
+  const fr=diff==='easy'?0.30:diff==='medium'?0.12:0;
+  for(let i=0;i<total;i++){const opts=rotations(target[i]);
+    if(rnd()<fr&&popcount(target[i])>0){puzzle[i]=target[i];fixed[i]=true;}
+    else{puzzle[i]=opts[Math.floor(rnd()*opts.length)];}}
+  const ends=[];for(let i=0;i<total;i++)if(popcount(target[i])===1)ends.push(i);
+  return{cols,rows,target,puzzle,fixed,ends};
+}
+function rotCheck(cols,rows,s){const idx=(x,y)=>y*cols+x;
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const m=s[idx(x,y)];
+    for(const d of DIRS)if(m&d){const[dx,dy]=DXY[d],nx=x+dx,ny=y+dy;
+      if(nx<0||nx>=cols||ny<0||ny>=rows)return false;if(!(s[idx(nx,ny)]&OPP[d]))return false;}}
+  const total=cols*rows;let start=-1;for(let i=0;i<total;i++)if(s[i]){start=i;break;}
+  if(start<0)return false;const seen=new Array(total).fill(false),q=[start];seen[start]=true;let cnt=1;
+  while(q.length){const c=q.pop(),cx=c%cols,cy=Math.floor(c/cols);
+    for(const d of DIRS)if(s[c]&d){const[dx,dy]=DXY[d];const ni=idx(cx+dx,cy+dy);if(!seen[ni]){seen[ni]=true;cnt++;q.push(ni);}}}
+  let ne=0;for(let i=0;i<total;i++)if(s[i])ne++;return cnt===ne;}
+function flowSetRot(cols,rows,s){const idx=(x,y)=>y*cols+x,total=cols*rows;
+  let start=-1;for(let i=0;i<total;i++)if(popcount(s[i])===1){start=i;break;}
+  if(start<0)for(let i=0;i<total;i++)if(s[i]){start=i;break;}
+  const seen=new Array(total).fill(false);if(start<0)return seen;const q=[start];seen[start]=true;
+  while(q.length){const c=q.pop(),cx=c%cols,cy=Math.floor(c/cols);
+    for(const d of DIRS)if(s[c]&d){const[dx,dy]=DXY[d],nx=cx+dx,ny=cy+dy;if(nx<0||nx>=cols||ny<0||ny>=rows)continue;
+      const ni=idx(nx,ny);if((s[ni]&OPP[d])&&!seen[ni]){seen[ni]=true;q.push(ni);}}}
+  return seen;}
+function turnsToFix(cur,tgt){let m=cur;for(let i=0;i<4;i++){if(m===tgt)return i;m=rot(m);}return 0;}
+function pipeSVG(mask,lit){const c=50,t=16;const ep={[N]:[c,0],[E]:[100,c],[S]:[c,100],[W]:[0,c]};
+  const col=lit?'var(--pipe-on)':'var(--pipe)';let p='';const open=DIRS.filter(d=>mask&d);if(!open.length)return'';
+  for(const d of open)p+=`<line x1="${c}" y1="${c}" x2="${ep[d][0]}" y2="${ep[d][1]}" stroke="${col}" stroke-width="${t}" stroke-linecap="round"/>`;
+  p+=`<circle cx="${c}" cy="${c}" r="${t/2}" fill="${col}"/>`;
+  if(open.length===1)p+=`<circle cx="${c}" cy="${c}" r="13" fill="none" stroke="${col}" stroke-width="5"/>`;
+  return`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${p}</svg>`;}
+
+// ============ 畫面切換 ============
+let curGame=null;
+function enterGame(g){curGame=g;
+  document.getElementById('screen-pick').classList.add('hide');
+  document.getElementById('screen-rot').classList.toggle('hide',g!=='rot');
+  document.getElementById('screen-flow').classList.toggle('hide',g!=='flow');
+  document.getElementById('screen-bk').classList.toggle('hide',g!=='bk');
+  // bk 用單欄置中, rot/flow 桌機分欄需要更寬容器
+  document.getElementById('wrap').classList.toggle('wide',g==='rot'||g==='flow');
+  window.scrollTo(0,0);
+  if(g==='rot')rotNew(); else if(g==='flow')flowNew(); else bkNew();
+}
+function goPick(){curGame=null;
+  document.getElementById('wrap').classList.remove('wide');
+  document.getElementById('screen-pick').classList.remove('hide');
+  document.getElementById('screen-rot').classList.add('hide');
+  document.getElementById('screen-flow').classList.add('hide');
+  document.getElementById('screen-bk').classList.add('hide');
+  window.scrollTo(0,0);}
+// 量測盤面實際可用寬度(扣掉側邊欄), 回傳像素
+function availWidth(boardId,maxCap){
+  const wrap=document.getElementById(boardId).closest('.boardwrap');
+  let w=wrap?wrap.clientWidth:0;
+  if(!w){ // fallback: 視窗寬扣邊距
+    w=Math.min(window.innerWidth-46,maxCap);
+  }
+  return Math.min(w,maxCap);
+}
+
+// ============ 管線連通 互動 ============
+let rG,rState,rMoves,rSolved;
+function rotPx(cols){const avail=availWidth('board-rot',640);return Math.max(40,Math.min(Math.floor(avail/cols),78));}
+function rotNew(){
+  const[c,r]=document.getElementById('rSize').value.split(',').map(Number);
+  const diff=document.getElementById('rDiff').value;
+  rG=genRot(c,r,(Date.now()^Math.floor(Math.random()*1e9))>>>0,diff);
+  rState=rG.puzzle.slice();rMoves=0;rSolved=false;
+  let par=0;for(let i=0;i<c*r;i++)if(!rG.fixed[i])par+=turnsToFix(rState[i],rG.target[i]);
+  document.getElementById('rPar').textContent=par;
+  document.getElementById('rTot').textContent=c*r;
+  rotRender();rotStatus('點擊水管旋轉，讓所有管口接通！','go');
+}
+function rotRender(){
+  const b=document.getElementById('board-rot');const px=rotPx(rG.cols);
+  b.style.gridTemplateColumns=`repeat(${rG.cols},${px}px)`;
+  const flow=rSolved?null:flowSetRot(rG.cols,rG.rows,rState);
+  b.innerHTML='';
+  for(let i=0;i<rG.cols*rG.rows;i++){
+    const isLit=rSolved||(flow&&flow[i]);
+    const d=document.createElement('div');
+    d.className='cell'+(rG.fixed[i]?' fixed':'')+(isLit?' lit':'')+(rG.ends.includes(i)?' endmark':'');
+    d.style.width=px+'px';d.style.height=px+'px';
+    d.innerHTML=pipeSVG(rState[i],isLit);
+    if(rG.fixed[i]){const lk=document.createElement('div');lk.textContent='🔒';
+      lk.style.cssText='position:absolute;top:2px;right:3px;font-size:11px;opacity:.55';d.appendChild(lk);}
+    if(!rG.fixed[i])d.onclick=()=>rotClick(i);
+    b.appendChild(d);
+  }
+  document.getElementById('rMoves').textContent=rMoves;
+  const fl=flowSetRot(rG.cols,rG.rows,rState);
+  document.getElementById('rLit').textContent=fl.filter(Boolean).length;
+}
+function rotClick(i){rState[i]=rot(rState[i]);rMoves++;
+  if(rotCheck(rG.cols,rG.rows,rState)){rSolved=true;rotRender();rotStatus('🎉 全線貫通！共 '+rMoves+' 步！','win');burst('board-rot');}
+  else rotRender();}
+function rotHint(){for(let i=0;i<rG.cols*rG.rows;i++)if(!rG.fixed[i]&&rState[i]!==rG.target[i]){
+  rState[i]=rG.target[i];rMoves++;rotRender();
+  if(rotCheck(rG.cols,rG.rows,rState)){rSolved=true;rotRender();rotStatus('🎉 完成！','win');burst('board-rot');}
+  else rotStatus('已幫你轉好一格 💡','go');return;}}
+function rotSolve(){rState=rG.target.slice();rSolved=true;rotRender();rotStatus('💡 正確接法','win');}
+function rotStatus(t,c){const s=document.getElementById('rStatus');s.textContent=t;s.className='status '+c;}
+
+// ============ 彩色連連看 生成器 ============
+const FDIR=[[0,-1],[1,0],[0,1],[-1,0]];
+const FCOLORS=['#e3413b','#f3b62b','#2f8f8f','#7a4fc8','#e0508f','#6a9a4e','#3a7bd5','#d97a2b','#1f9d8f','#b0436b'];
+function genFlow(cols,rows,seed,numColors){
+  const total=cols*rows,idx=(x,y)=>y*cols+x;let best=null;
+  for(let attempt=0;attempt<600;attempt++){
+    const rnd=mulberry32((seed*1009+attempt*7919)>>>0);
+    const owner=new Array(total).fill(-1);const paths=[];let colorId=0;
+    const freeNbrs=(c)=>{const cx=c%cols,cy=(c/cols)|0;let n=0;for(const[dx,dy]of FDIR){const nx=cx+dx,ny=cy+dy;if(nx>=0&&nx<cols&&ny>=0&&ny<rows&&owner[idx(nx,ny)]<0)n++;}return n;};
+    const free=()=>{const f=[];for(let i=0;i<total;i++)if(owner[i]<0)f.push(i);return f;};
+    while(true){
+      const fr=free();if(!fr.length)break;
+      fr.sort((a,b)=>freeNbrs(a)-freeNbrs(b));
+      const start=fr[0];const path=[start];owner[start]=colorId;let cur=start;
+      const remain=fr.length;const targetLen=Math.max(2,Math.min(remain,2+Math.floor(rnd()*(Math.ceil(total/numColors)+2))));
+      while(path.length<targetLen){const cx=cur%cols,cy=(cur/cols)|0;const cand=[];
+        for(const[dx,dy]of FDIR){const nx=cx+dx,ny=cy+dy;if(nx>=0&&nx<cols&&ny>=0&&ny<rows){const ni=idx(nx,ny);if(owner[ni]<0)cand.push(ni);}}
+        if(!cand.length)break;cand.sort((a,b)=>freeNbrs(a)-freeNbrs(b));
+        const pick=rnd()<0.6?cand[0]:cand[Math.floor(rnd()*cand.length)];
+        owner[pick]=colorId;path.push(pick);cur=pick;}
+      paths.push(path);colorId++;if(colorId>total)break;}
+    const triv=paths.filter(p=>p.length<=2).length;
+    if(paths.length===numColors&&paths.every(p=>p.length>=2)&&owner.every(o=>o>=0)&&triv<=1){best={cols,rows,paths};break;}
+    if(paths.length===numColors&&paths.every(p=>p.length>=2)&&owner.every(o=>o>=0)){
+      if(!best)best={cols,rows,paths};}
+  }
+  if(!best)return null;
+  // 端點 = 每條路徑頭尾
+  const dots=best.paths.map(p=>[p[0],p[p.length-1]]);
+  return{cols,rows,paths:best.paths,dots};
+}
+
+// ============ 彩色連連看 互動 (Canvas 拖曳) ============
+let fG,fCell,fPad,fLines,fActive,fStatusEl,fCv,fCtx;
+// fLines[colorIdx] = 該色目前畫的格子序列 (空陣列=未畫)
+function flowNew(){
+  const[c,r,nc]=document.getElementById('fSize').value.split(',').map(Number);
+  let g=null,tries=0;while(!g&&tries<5){g=genFlow(c,r,(Date.now()^Math.floor(Math.random()*1e9)+tries*131)>>>0,nc);tries++;}
+  if(!g){flowStatus('產生失敗，請再按新題','go');return;}
+  fG=g;fLines=g.paths.map(()=>[]);fActive=null;
+  document.getElementById('fTot').textContent=g.dots.length;
+  document.getElementById('fPairs').textContent=0;
+  const fillMode=document.getElementById('fRule').value==='fill';
+  document.getElementById('fFillStat').classList.toggle('hide',!fillMode);
+  flowLayout();flowDraw();
+  flowStatus('從一個圓點拖到同色的另一個圓點。','go');
+}
+function flowLayout(){
+  fCv=document.getElementById('flowCv');fCtx=fCv.getContext('2d');
+  const avail=availWidth('flowCv',520);
+  fCell=Math.floor(avail/Math.max(fG.cols,fG.rows));
+  fCell=Math.max(36,Math.min(fCell,84));
+  fPad=Math.floor(fCell*0.12);
+  const W=fCell*fG.cols, H=fCell*fG.rows;
+  const dpr=window.devicePixelRatio||1;
+  fCv.width=W*dpr;fCv.height=H*dpr;fCv.style.width=W+'px';fCv.style.height=H+'px';
+  fCtx.setTransform(dpr,0,0,dpr,0,0);
+}
+function cellCenter(i){const x=i%fG.cols,y=(i/fG.cols)|0;return[x*fCell+fCell/2,y*fCell+fCell/2];}
+function flowDraw(){
+  const W=fCell*fG.cols,H=fCell*fG.rows;
+  fCtx.clearRect(0,0,W,H);
+  // 背景格線
+  fCtx.strokeStyle='#ece3cf';fCtx.lineWidth=1;
+  for(let x=0;x<=fG.cols;x++){fCtx.beginPath();fCtx.moveTo(x*fCell,0);fCtx.lineTo(x*fCell,H);fCtx.stroke();}
+  for(let y=0;y<=fG.rows;y++){fCtx.beginPath();fCtx.moveTo(0,y*fCell);fCtx.lineTo(W,y*fCell);fCtx.stroke();}
+  // 線
+  const lw=fCell*0.42;
+  fCtx.lineCap='round';fCtx.lineJoin='round';
+  for(let ci=0;ci<fLines.length;ci++){const seq=fLines[ci];if(seq.length<1)continue;
+    fCtx.strokeStyle=FCOLORS[ci%FCOLORS.length];fCtx.lineWidth=lw;
+    fCtx.beginPath();const[sx,sy]=cellCenter(seq[0]);fCtx.moveTo(sx,sy);
+    for(let k=1;k<seq.length;k++){const[px,py]=cellCenter(seq[k]);fCtx.lineTo(px,py);}
+    fCtx.stroke();
+  }
+  // 圓點
+  for(let ci=0;ci<fG.dots.length;ci++){const col=FCOLORS[ci%FCOLORS.length];
+    for(const d of fG.dots[ci]){const[cx,cy]=cellCenter(d);
+      fCtx.fillStyle=col;fCtx.beginPath();fCtx.arc(cx,cy,fCell*0.30,0,7);fCtx.fill();
+      // 已連通的圓點加白心
+      if(flowPairDone(ci)){fCtx.fillStyle='#fff';fCtx.beginPath();fCtx.arc(cx,cy,fCell*0.12,0,7);fCtx.fill();}
+    }}
+}
+// 該色是否已把兩端連起來
+function flowPairDone(ci){const seq=fLines[ci];if(seq.length<2)return false;
+  const[a,b]=fG.dots[ci];const s=seq[0],e=seq[seq.length-1];
+  return (s===a&&e===b)||(s===b&&e===a);}
+function flowCellAt(px,py){const x=Math.floor(px/fCell),y=Math.floor(py/fCell);
+  if(x<0||x>=fG.cols||y<0||y>=fG.rows)return -1;return y*fG.cols+x;}
+function dotColorAt(i){for(let ci=0;ci<fG.dots.length;ci++)if(fG.dots[ci].includes(i))return ci;return -1;}
+
+// 拖曳處理
+function flowPos(e){const r=fCv.getBoundingClientRect();
+  const t=e.touches?e.touches[0]:e;return[t.clientX-r.left,t.clientY-r.top];}
+function flowStart(e){e.preventDefault();const[px,py]=flowPos(e);const cell=flowCellAt(px,py);if(cell<0)return;
+  const dc=dotColorAt(cell);
+  if(dc>=0){ // 從圓點起手: 重置該色, 從此端點開始
+    fActive=dc;fLines[dc]=[cell];flowDraw();return;}
+  // 從既有線的某格起手 → 接續該色(從頭重畫到該點)
+  for(let ci=0;ci<fLines.length;ci++){const k=fLines[ci].indexOf(cell);
+    if(k>=0){fActive=ci;fLines[ci]=fLines[ci].slice(0,k+1);flowDraw();return;}}
+}
+function flowMove(e){if(fActive==null)return;e.preventDefault();
+  const[px,py]=flowPos(e);const cell=flowCellAt(px,py);if(cell<0)return;
+  const seq=fLines[fActive];const last=seq[seq.length-1];
+  if(cell===last)return;
+  // 必須是相鄰格
+  const lx=last%fG.cols,ly=(last/fG.cols)|0,cx=cell%fG.cols,cy=(cell/fG.cols)|0;
+  if(Math.abs(lx-cx)+Math.abs(ly-cy)!==1)return;
+  // 回退: 若走回上一格
+  if(seq.length>=2&&cell===seq[seq.length-2]){seq.pop();flowDraw();return;}
+  // 不可走到自己已走過的格(避免自交)
+  if(seq.includes(cell))return;
+  // 若該格是別的端點(非本色)→ 不能穿過端點
+  const dc=dotColorAt(cell);
+  if(dc>=0&&dc!==fActive)return;
+  if(dc===fActive){ // 抵達本色另一端點 → 完成這條(允許繼續但通常停)
+    seq.push(cell);flowDraw();flowCheck();return;}
+  // 若該格被別色占用 → 截斷別色(從那格之後砍掉)
+  for(let ci=0;ci<fLines.length;ci++){if(ci===fActive)continue;
+    const k=fLines[ci].indexOf(cell);if(k>=0){fLines[ci]=fLines[ci].slice(0,k);}}
+  seq.push(cell);flowDraw();flowCheck();
+}
+function flowEnd(e){if(fActive==null)return;fActive=null;flowCheck();}
+function flowCheck(){
+  let pairs=0,used=0;
+  for(let ci=0;ci<fLines.length;ci++){if(flowPairDone(ci))pairs++;used+=fLines[ci].length;}
+  document.getElementById('fPairs').textContent=pairs;
+  const fillMode=document.getElementById('fRule').value==='fill';
+  const total=fG.cols*fG.rows;
+  if(fillMode)document.getElementById('fFill').textContent=Math.round(used/total*100);
+  const allPairs=pairs===fG.dots.length;
+  const filled=used===total;
+  if(allPairs&&(!fillMode||filled)){flowStatus('🎉 全部連通'+(fillMode?'並填滿':'')+'！過關！','win');burst('flowCv-wrap');}
+  else if(allPairs&&fillMode)flowStatus('每對都連上了！但還沒填滿整盤，試著讓線繞滿空格。','go');
+  else flowStatus('已連 '+pairs+'/'+fG.dots.length+' 對，繼續加油！','go');
+}
+function flowUndo(){ // 清掉最後完成的一色(或最長的一色)
+  let target=-1,maxLen=0;for(let ci=0;ci<fLines.length;ci++)if(fLines[ci].length>maxLen){maxLen=fLines[ci].length;target=ci;}
+  if(target>=0){fLines[target]=[];flowDraw();flowCheck();}}
+function flowClear(){fLines=fG.paths.map(()=>[]);flowDraw();flowCheck();flowStatus('已清除，重新開始。','go');}
+function flowSolveShow(){fLines=fG.paths.map(p=>p.slice());flowDraw();flowCheck();flowStatus('💡 這是一種正解','win');}
+function flowStatus(t,c){const s=document.getElementById('fStatus');s.textContent=t;s.className='status '+c;}
+
+// 事件綁定
+function bindFlow(){const cv=document.getElementById('flowCv');
+  cv.addEventListener('mousedown',flowStart);cv.addEventListener('mousemove',flowMove);
+  window.addEventListener('mouseup',flowEnd);
+  cv.addEventListener('touchstart',flowStart,{passive:false});
+  cv.addEventListener('touchmove',flowMove,{passive:false});
+  cv.addEventListener('touchend',flowEnd);}
+
+// ============ 慶祝 ============
+function burst(anchorId){const el=document.getElementById(anchorId)||document.querySelector('.boardwrap');
+  const rect=(el.getBoundingClientRect?el:document.querySelector('.boardwrap')).getBoundingClientRect();
+  for(let k=0;k<18;k++){const s=document.createElement('div');s.textContent=['💧','✨','💦','🎉'][k%4];
+    s.style.cssText='position:fixed;left:'+(rect.left+Math.random()*rect.width)+'px;top:'+(rect.top+Math.random()*rect.height)+'px;font-size:'+(16+Math.random()*16)+'px;pointer-events:none;transition:all 1s ease-out;z-index:99;';
+    document.body.appendChild(s);requestAnimationFrame(()=>{s.style.top=(parseFloat(s.style.top)-70-Math.random()*60)+'px';s.style.opacity='0';});
+    setTimeout(()=>s.remove(),1100);}}
+
+// ============ 方塊數獨 Blockudoku ============
+const BK_SHAPES=[
+  [[0,0]],
+  [[0,0],[1,0]],[[0,0],[0,1]],
+  [[0,0],[1,0],[2,0]],[[0,0],[0,1],[0,2]],
+  [[0,0],[1,0],[0,1]],[[0,0],[1,0],[1,1]],[[0,0],[0,1],[1,1]],[[1,0],[0,1],[1,1]],
+  [[0,0],[1,0],[0,1],[1,1]],
+  [[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[0,3]],
+  [[0,0],[0,1],[0,2],[1,2]],[[0,0],[1,0],[2,0],[0,1]],[[0,0],[1,0],[1,1],[1,2]],[[2,0],[0,1],[1,1],[2,1]],
+  [[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[1,0],[2,0]],
+  [[0,0],[1,0],[2,0],[1,1]],[[1,0],[0,1],[1,1],[1,2]],
+  [[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]],
+  [[0,0],[1,0],[2,0],[2,1],[2,2]],[[0,0],[0,1],[0,2],[1,2],[2,2]],
+  [[0,0],[0,1],[0,2],[1,0],[2,0]],
+];
+function bkNorm(cells){let mnx=99,mny=99;for(const[c,r]of cells){if(c<mnx)mnx=c;if(r<mny)mny=r;}
+  const n=cells.map(([c,r])=>[c-mnx,r-mny]);let w=0,h=0;for(const[c,r]of n){if(c+1>w)w=c+1;if(r+1>h)h=r+1;}return{cells:n,w,h};}
+const BK_PIECES=BK_SHAPES.map(bkNorm);
+const BI=(c,r)=>r*9+c;
+function bkCanPlace(bd,p,c,r){for(const[dc,dr]of p.cells){const x=c+dc,y=r+dr;if(x<0||x>=9||y<0||y>=9)return false;if(bd[BI(x,y)])return false;}return true;}
+function bkClearScan(bd){const rowsF=[],colsF=[],boxF=[];
+  for(let r=0;r<9;r++){let f=1;for(let c=0;c<9;c++)if(!bd[BI(c,r)]){f=0;break;}if(f)rowsF.push(r);}
+  for(let c=0;c<9;c++){let f=1;for(let r=0;r<9;r++)if(!bd[BI(c,r)]){f=0;break;}if(f)colsF.push(c);}
+  for(let br=0;br<3;br++)for(let bc=0;bc<3;bc++){let f=1;for(let r=0;r<3;r++)for(let c=0;c<3;c++)if(!bd[BI(bc*3+c,br*3+r)])f=0;if(f)boxF.push([bc,br]);}
+  const cells=new Set();for(const r of rowsF)for(let c=0;c<9;c++)cells.add(BI(c,r));
+  for(const c of colsF)for(let r=0;r<9;r++)cells.add(BI(c,r));
+  for(const[bc,br]of boxF)for(let r=0;r<3;r++)for(let c=0;c<3;c++)cells.add(BI(bc*3+c,br*3+r));
+  return{cells:[...cells],groups:rowsF.length+colsF.length+boxF.length};}
+function bkAnyPlace(bd,pieces){for(const p of pieces){if(!p)continue;for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(bkCanPlace(bd,p,c,r))return true;}return false;}
+
+let bkBoard,bkPieces,bkScore,bkBest=0,bkCv,bkCtx,bkCell,bkOrigin,bkDrag,bkSlots;
+const BK_FILL='#c8714f', BK_EMPTY='#fff', BK_GRID='#ece3cf', BK_BOX='#c9bfa8';
+const BK_PREV_OK='rgba(106,154,78,.55)', BK_PREV_BAD='rgba(200,80,60,.4)';
+
+function bkNew(){
+  bkBoard=new Array(81).fill(0);bkScore=0;bkDrag=null;
+  bkRefill();bkLayout();
+  document.getElementById('bkScore').textContent=0;
+  document.getElementById('bkBest').textContent=bkBest;
+  document.getElementById('bkOver').classList.add('hide');
+  bkStatus('把下方的方塊拖到盤面上。','go');
+  bkDraw();bkRenderTray();
+}
+function bkRng(){return Math.random();}
+function bkRefill(){bkPieces=[0,1,2].map(()=>BK_PIECES[Math.floor(bkRng()*BK_PIECES.length)]);}
+function bkLayout(){
+  bkCv=document.getElementById('bkCv');bkCtx=bkCv.getContext('2d');
+  const avail=availWidth('bkCv',540);
+  bkCell=Math.floor(avail/9);bkCell=Math.max(30,Math.min(bkCell,58));
+  const S=bkCell*9;const dpr=window.devicePixelRatio||1;
+  bkCv.width=S*dpr;bkCv.height=S*dpr;bkCv.style.width=S+'px';bkCv.style.height=S+'px';
+  bkCtx.setTransform(dpr,0,0,dpr,0,0);
+}
+function bkDraw(preview){
+  const S=bkCell*9;bkCtx.clearRect(0,0,S,S);
+  // 格
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+    bkCtx.fillStyle=bkBoard[BI(c,r)]?BK_FILL:BK_EMPTY;
+    bkCtx.fillRect(c*bkCell+1,r*bkCell+1,bkCell-2,bkCell-2);
+    if(bkBoard[BI(c,r)]){bkCtx.fillStyle='rgba(255,255,255,.18)';bkCtx.fillRect(c*bkCell+3,r*bkCell+3,bkCell-6,(bkCell-6)*0.4);}
+  }
+  // 細格線
+  bkCtx.strokeStyle=BK_GRID;bkCtx.lineWidth=1;
+  for(let i=0;i<=9;i++){bkCtx.beginPath();bkCtx.moveTo(i*bkCell,0);bkCtx.lineTo(i*bkCell,S);bkCtx.stroke();
+    bkCtx.beginPath();bkCtx.moveTo(0,i*bkCell);bkCtx.lineTo(S,i*bkCell);bkCtx.stroke();}
+  // 3x3 粗線
+  bkCtx.strokeStyle=BK_BOX;bkCtx.lineWidth=2.5;
+  for(let i=0;i<=9;i+=3){bkCtx.beginPath();bkCtx.moveTo(i*bkCell,0);bkCtx.lineTo(i*bkCell,S);bkCtx.stroke();
+    bkCtx.beginPath();bkCtx.moveTo(0,i*bkCell);bkCtx.lineTo(S,i*bkCell);bkCtx.stroke();}
+  // 落點預覽
+  if(preview){const{piece,c,r,ok}=preview;
+    bkCtx.fillStyle=ok?BK_PREV_OK:BK_PREV_BAD;
+    for(const[dc,dr]of piece.cells){const x=c+dc,y=r+dr;if(x<0||x>=9||y<0||y>=9)continue;
+      bkCtx.fillRect(x*bkCell+2,y*bkCell+2,bkCell-4,bkCell-4);}
+    // 預覽會消的線(若合法)
+    if(ok){const tb=bkBoard.slice();for(const[dc,dr]of piece.cells)tb[BI(c+dc,r+dr)]=1;
+      const sc=bkClearScan(tb);if(sc.groups){bkCtx.fillStyle='rgba(214,169,59,.45)';
+        for(const i of sc.cells){const x=i%9,y=(i/9)|0;bkCtx.fillRect(x*bkCell+2,y*bkCell+2,bkCell-4,bkCell-4);}}}
+  }
+}
+// 托盤: 用一個 canvas 畫三個方塊縮圖, 各自可拖
+function bkRenderTray(){
+  const tray=document.getElementById('bkTray');tray.innerHTML='';
+  bkSlots=[];
+  bkPieces.forEach((p,pi)=>{
+    const slot=document.createElement('div');slot.className='trayslot'+(p?'':' used');
+    const cv=document.createElement('canvas');cv.className='trayCv';
+    const unit=Math.max(16,Math.min(24,bkCell*0.5));
+    if(p){
+      const dpr=window.devicePixelRatio||1;const W=p.w*unit,H=p.h*unit;
+      cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
+      const cx=cv.getContext('2d');cx.setTransform(dpr,0,0,dpr,0,0);
+      cx.fillStyle=BK_FILL;for(const[dc,dr]of p.cells)cx.fillRect(dc*unit+1,dr*unit+1,unit-2,unit-2);
+      // 拖曳起始
+      const startDrag=(e)=>{e.preventDefault();if(!bkPieces[pi])return;
+        bkDrag={pi,piece:p,offX:0,offY:0};bkStatus('放到盤面上…','go');
+        bkMoveDrag(e);};
+      cv.addEventListener('mousedown',startDrag);
+      cv.addEventListener('touchstart',startDrag,{passive:false});
+    } else {cv.width=1;cv.height=1;cv.style.width='40px';cv.style.height='40px';}
+    slot.appendChild(cv);tray.appendChild(slot);bkSlots.push(slot);
+  });
+}
+// 拖曳: 用一個浮動預覽 div 跟著手指, 同時在盤面顯示落點
+let bkGhost=null;
+function bkMoveDrag(e){if(!bkDrag)return;
+  const t=e.touches?e.touches[0]:e;
+  const r=bkCv.getBoundingClientRect();
+  const p=bkDrag.piece;
+  // 讓方塊「中心」對齊指標：求左上角格座標
+  const px=t.clientX-r.left, py=t.clientY-r.top;
+  const c=Math.round(px/bkCell - p.w/2);
+  const row=Math.round(py/bkCell - p.h/2);
+  const inside=t.clientX>=r.left-bkCell&&t.clientX<=r.right+bkCell&&t.clientY>=r.top-bkCell&&t.clientY<=r.bottom+bkCell;
+  if(inside){const ok=bkCanPlace(bkBoard,p,c,row);
+    bkDrag.c=c;bkDrag.r=row;bkDrag.ok=ok;
+    bkDraw({piece:p,c,r:row,ok});}
+  else{bkDrag.c=null;bkDraw();}
+  // 浮動縮圖跟手：與盤面同尺寸、置中於指標，所見即所得
+  if(!bkGhost){bkGhost=document.createElement('div');bkGhost.style.cssText='position:fixed;pointer-events:none;z-index:50;opacity:.5;';document.body.appendChild(bkGhost);}
+  const unit=bkCell;const W=p.w*unit,H=p.h*unit;
+  bkGhost.innerHTML='';const gc=document.createElement('canvas');
+  const dpr=window.devicePixelRatio||1;gc.width=W*dpr;gc.height=H*dpr;gc.style.width=W+'px';gc.style.height=H+'px';
+  const gx2=gc.getContext('2d');gx2.setTransform(dpr,0,0,dpr,0,0);gx2.fillStyle=BK_FILL;
+  for(const[dc,dr]of p.cells)gx2.fillRect(dc*unit+1,dr*unit+1,unit-2,unit-2);
+  bkGhost.appendChild(gc);
+  bkGhost.style.left=(t.clientX-W/2)+'px';bkGhost.style.top=(t.clientY-H/2)+'px';
+}
+function bkEndDrag(e){if(!bkDrag)return;
+  if(bkGhost){bkGhost.remove();bkGhost=null;}
+  const d=bkDrag;bkDrag=null;
+  if(d.c!=null&&d.ok){
+    // 放置
+    for(const[dc,dr]of d.piece.cells)bkBoard[BI(d.c+dc,d.r+dr)]=1;
+    bkScore+=d.piece.cells.length;
+    bkPieces[d.pi]=null;
+    // 消除
+    const sc=bkClearScan(bkBoard);
+    if(sc.groups){for(const i of sc.cells)bkBoard[i]=0;
+      const bonus=sc.groups*sc.groups*9; bkScore+=bonus + sc.cells.length;
+      bkStatus('💥 消除 '+sc.groups+' 組！+'+(bonus+sc.cells.length),'win');burst('bkCv');}
+    else bkStatus('放好了，繼續！','go');
+    document.getElementById('bkScore').textContent=bkScore;
+    if(bkScore>bkBest){bkBest=bkScore;document.getElementById('bkBest').textContent=bkBest;}
+    if(bkPieces.every(p=>!p))bkRefill();
+    bkRenderTray();bkDraw();
+    // game over?
+    if(!bkAnyPlace(bkBoard,bkPieces))bkGameOver();
+  } else {bkDraw();bkStatus('那裡放不下，換個位置試試。','go');}
+}
+function bkGameOver(){
+  const o=document.getElementById('bkOver');o.classList.remove('hide');
+  o.innerHTML='🏁 遊戲結束！本局得分 '+bkScore+'　最高 '+bkBest+'<br><button class="btn btn-green" style="margin-top:8px;" onclick="bkNew()">再玩一局</button>';
+  bkStatus('沒有方塊放得下了。','go');
+}
+function bkStatus(t,c){const s=document.getElementById('bkStatus');s.textContent=t;s.className='status '+c;}
+// 全域拖曳事件
+window.addEventListener('mousemove',e=>{if(bkDrag)bkMoveDrag(e);});
+window.addEventListener('mouseup',e=>{if(bkDrag)bkEndDrag(e);});
+window.addEventListener('touchmove',e=>{if(bkDrag){e.preventDefault();bkMoveDrag(e);}},{passive:false});
+window.addEventListener('touchend',e=>{if(bkDrag)bkEndDrag(e);});
+
+window.addEventListener('resize',()=>{
+  if(curGame==='rot'&&rG)rotRender();
+  if(curGame==='flow'&&fG){flowLayout();flowDraw();}
+  if(curGame==='bk'&&bkBoard){bkLayout();bkDraw();bkRenderTray();}
+});
+bindFlow();
+</script>
+</body>
+</html>
